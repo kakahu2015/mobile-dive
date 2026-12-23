@@ -22,6 +22,8 @@ jobs:
           xcodebuild -version
           command -v xcodegen || brew install xcodegen
           rustup toolchain install 1.95.0 --profile minimal --target aarch64-apple-ios
+          # Include host build dependencies before offline cross-compilation.
+          sed -i '' 's/cargo fetch --locked --target aarch64-apple-ios/cargo fetch --locked/' Tools/prepare.sh
           bash Tools/prepare.sh
       - name: Build Release without signing
         run: |
