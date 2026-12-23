@@ -5,7 +5,7 @@ permissions:
 
 jobs:
   ipa:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +45,7 @@ jobs:
           path: *project_paths
           key: ${{ steps.project.outputs.cache-primary-key }}
       - name: Install Metal compiler
-        run: xcodebuild -downloadComponent MetalToolchain
+        run: xcrun metal -v || xcodebuild -downloadComponent MetalToolchain
       - name: Restore Swift packages and Xcode build intermediates
         id: derived
         uses: actions/cache/restore@v4
