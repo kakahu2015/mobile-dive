@@ -1,0 +1,41 @@
+name: Build unsigned IPA
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare iPhone project
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+          FLIGHT_FETCH_LOCKED: 1
+        run: |
+          if [[ -d /Applications/Xcode_27.3.app ]]; then
+            sudo xcode-select -s /Applications/Xcode_27.3.app
+          fi
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          rustup toolchain install 1.95.0 --profile minimal --target aarch64-apple-ios
+          bash Tools/prepare.sh
+      - name: Build Release without signing
+        run: |
+          xcodebuild -project build/TestFlight/src/MobileDive.xcodeproj \
+            -scheme MobileDive -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          ditto build/DerivedData/Build/Products/Release-iphoneos/MobileDive.app Payload/MobileDive.app
+          ditto -c -k --keepParent Payload MobileDive-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MobileDive-unsigned
+          path: MobileDive-unsigned.ipa
+          if-no-files-found: error
+          compression-level: 0
